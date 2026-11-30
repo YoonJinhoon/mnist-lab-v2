@@ -1,99 +1,141 @@
-# 과제 - 신경망을 이용한 손글씨 숫자 인식 
+# 🤖 MNIST-LAB 
+## 🧠 신경망을 이용한 손글씨 숫자 인식 
 
-딥러닝 프레임워크 없이 NumPy로 2층 신경망의 핵심 계산을 직접 구현하는 교육용 과제입니다.
-
-목표는 MNIST 정확도 경쟁이 아닙니다. 다음 흐름을 코드, 수식, 배열 shape으로 설명하고 핵심 forward/backward 계산을 직접 작성하는 것이 목표입니다.
+> NumPy로 **2-Layer Fully Connected Neural Network**의 핵심 계산을 직접 구현하는 과제입니다.
 
 ```text
-입력 -> Affine -> ReLU -> Affine -> logits -> Softmax + Cross Entropy
-     <-   dx   <-  dx  <-   dx   <- gradient
+// 모델
+입력 -> Affine 1층 -> ReLU -> Affine 2층 -> logits
 
-Forward -> Loss -> Backward -> Update
+// 손실 계산
+logits와 정답 -> SoftmaxWithLoss -> 배치 평균 손실
 ```
 
-세부 과제 안내는 함께 배포된 과제 문서 「과제 - 신경망을 이용한 손글씨 숫자 인식」을 먼저 읽으세요.
+- 지도학습은 **데이터에서 입력과 출력의 관계를 배워, 처음 보는 입력에도 예측할 수 있는 모델을 만드는 과정**입니다.
+- 이번 과제에서는 MNIST 이미지의 **픽셀을 입력받아 숫자별 점수를 출력하는 함수**를 신경망으로 학습합니다.
 
-## 빠른 시작
+## 🙏 모델이 맞혀야 하는 것
 
-```bash
-conda create -n mnist-nn python=3.12 -y
-conda activate mnist-nn
-pip install -r requirements.txt
-python download_mnist.py
+> **해당 이미지에 적혀있는 손글씨의 숫자는?**
 
-pytest tests/ -v
-python tools/selfcheck.py --day 1
+- MNIST 이미지 한 장은 28x28 픽셀입니다. 각 이미지를 **길이 784의 벡터로 펼치고, 픽셀값을 255로 나눠 0~1 범위로 바꿉니다**.
+- 모델은 픽셀 벡터를 받아서 **숫자 `0~9`에 대응하는 점수 10개를 출력합니다**. 점수가 **가장 높은 숫자**가 모델이 이미지를 보고 예측한 숫자입니다.
+- 학습에서 바뀌는 값은 두 완전연결층의 **가중치 `W1`, `W2`와 편향 `b1`, `b2`**입니다. 모델은 학습 이미지와 정답을 반복해서 보고 **배치 손실을 줄이는 방향으로 가중치와 편향을 조정합니다**.
+
+## 🔁 학습 루프
+
+> *순전파 -> 손실 계산 -> 역전파 -> 가중치 갱신 -> 과정 반복*
+### 🌊 1. 순전파
+
+> `logits = model.forward(x_batch, train=True)      # Forward`
+
+```text
+// B는 현재 배치에 들어 있는 이미지 수입니다.
+// MNIST 학습 코드 설정은 batch_size=128이며, 마지막 배치의 B는 96입니다.
+
+x (B, 784)
+  -> Affine 1층: x @ W1 + b1    (B, 128)
+  -> ReLU: h                    (B, 128)
+  -> Affine 2층: h @ W2 + b2    (B, 10) <- logits
 ```
 
-처음 전체 테스트가 실패하는 것은 정상입니다. 현재 Day의 TODO를 직접 구현하고 해당 테스트부터 통과시키세요.
+- 첫 Affine 층은 입력 픽셀의 가중합에 편향을 더해 이미지마다 **ReLU에 들어갈 값 128개**를 계산합니다.
+- 여기에 ReLU를 적용하면 **양수는 그대로 남고, 0 이하는 0이 됩니다**.
+- 두 번째 Affine 층은 ReLU가 출력한 `h`를 받아 숫자 0~9에 대응하는 점수 10개인 **logits**를 계산합니다.
 
-모든 명령은 프로젝트 루트(`README.md`가 있는 폴더)에서 실행합니다.
+- **ReLU가 필요한 이유**는 두 Affine 층만 연달아 적용하면 `(x @ W1 + b1) @ W2 + b2`를 하나의 **Affine 변환** `x @ W + b`로 합칠 수 있기 때문입니다. ReLU를 사이에 두면 입력에 따라 어떤 은닉 뉴런의 출력이 0이 되는지가 달라져 더 복잡한 패턴을 표현할 수 있습니다.
 
-### Mac
+### 💸 2. 손실 계산
 
-1. [Miniconda](https://docs.conda.io/en/latest/miniconda.html)를 설치합니다. Apple Silicon은 `arm64`, Intel Mac은 `x86_64` 설치 파일을 선택합니다.
-2. 터미널을 새로 열고 위 "빠른 시작" 명령을 순서대로 실행합니다.
+> `loss = criterion.forward(logits, y_batch)        # Loss`
 
-### Windows
-
-1. [Miniconda](https://docs.conda.io/en/latest/miniconda.html) Windows 설치 파일을 설치합니다.
-2. 시작 메뉴에서 **Anaconda Prompt (miniconda3)** 를 열고 프로젝트 폴더로 이동합니다.
-   ```bat
-   cd C:\path\to\mnist-lab
-   ```
-3. 위 "빠른 시작" 명령을 순서대로 실행합니다. PowerShell에서 `conda activate`가 동작하지 않으면 `conda init powershell` 실행 후 터미널을 다시 엽니다.
-
-### Colab
-
-`mnist_lab.ipynb`를 Colab에서 열고 맨 위 환경설정 셀을 실행하면 저장소 URL과 GitHub token을 묻습니다. 저장소 URL은 `https://github.com/USERNAME/mnist-lab`처럼 입력하고, 공개 저장소라면 token 입력란에서 Enter를 누릅니다.
-
-### 데이터
-
-`python download_mnist.py`가 MNIST를 `data/mnist.npz`에 저장합니다. 노트북이나 `load_mnist()`를 처음 실행할 때도 파일이 없으면 자동으로 내려받습니다. `data/mnist.npz`는 `.gitignore`에 포함되어 있으므로 commit하지 않습니다.
-
-## 직접 구현하는 범위
-
-| Day | 파일 | 구현 대상 |
-| ---: | --- | --- |
-| 1 | `src/layers.py` | `Affine.forward` |
-| 1 | `src/activations.py` | `ReLU.forward` |
-| 1 | `src/losses.py` | `SoftmaxWithLoss.forward` |
-| 2 | `src/losses.py` | `SoftmaxWithLoss.backward` |
-| 2 | `src/activations.py` | `ReLU.backward` |
-| 2 | `src/layers.py` | `Affine.backward` |
-| 3 | `src/optimizers.py` | `SGD.update` |
-| 3 | `src/training.py` | `train()`의 Forward, Loss, Backward, Update 연결 |
-
-`TwoLayerNet`, 데이터 처리, 미니배치, Adam, BatchNorm, Dropout, gradient check, 평가와 그래프 코드는 제공됩니다. 제공 코드를 다시 작성할 필요는 없지만 핵심 함수가 어디서 호출되는지는 읽어야 합니다.
-
-## 3일 진행
-
-| Day | 주제 | 주요 검증 |
-| ---: | --- | --- |
-| 1 | Forward, logits, loss | 작은 배열 값, shape, 초기 loss |
-| 2 | Backward와 chain rule | backward 실제 값, gradient check |
-| 3 | SGD와 end-to-end 학습 | Synthetic Smoke, 전체 테스트, MNIST baseline 1회 |
-
-- 정확도 임계값과 learning-rate·optimizer·hidden-size 비교는 필수가 아닙니다.
-- 테스트를 빨리 통과했다면 추가 실험보다 수식, shape, 중간값, gradient 흐름을 먼저 설명하세요.
-- 실제 MNIST에서는 고정 baseline을 한 번 실행해 loss 감소와 관찰 정확도만 기록합니다.
-
-## AI 활용
-
-AI는 수식과 shape 설명, NumPy API 확인, 자신이 작성한 코드의 오류 메시지 해석에 사용할 수 있습니다. TODO 함수 전체 구현이나 테스트 정답 코드를 생성해 붙여 넣는 용도로 사용하지 않습니다. 받은 설명은 작은 배열, 단위 테스트, gradient check 중 하나로 직접 검증하고 `LEARNING_LOG.md`와 `REPORT.md`에 기록합니다.
-
-## 완료 기준
-
-```bash
-python tools/selfcheck.py --all
+```text
+logits (B, 10) + 정답 (B,)
+  -> SoftmaxWithLoss.forward()
+     -> Softmax: 이미지별 확률 (B, 10)
+     -> Cross-Entropy: 정답 클래스 확률로 이미지별 손실 계산 (B,)
+     -> 배치 평균 손실 (스칼라)
 ```
 
-다음을 모두 완료하면 과제를 마친 것입니다.
+- **Softmax**는 이미지 한 장의 점수 10개인 logits를 합이 1인 확률 10개로 바꿉니다.
+  - 코드에서는 **각 행의 모든 점수에서 그 행의 최댓값을 뺀 뒤** 지수 함수를 적용합니다. 가장 큰 지수 항이 `exp(0) = 1`이 되므로 오버플로우를 방지할 수 있습니다.
+  - 한 행의 모든 점수에서 최댓값 `m`을 빼면 각 지수 항에 `exp(-m)`이 곱해집니다. 이 계수는 분자와 분모에서 약분되므로 Softmax 결과는 **그대로**입니다.
 
-- 전체 테스트와 gradient check 통과
-- Synthetic Smoke에서 loss 감소와 parameter 변화 확인
-- MNIST baseline 1회 실행과 loss 변화 기록
-- `REPORT.md`와 AI·참고 기록 작성
-- 핵심 계산을 코드 없이 수식과 shape으로 설명
+- **교차 엔트로피**는 이미지 한 장의 정답 클래스에 모델이 부여한 확률 `p`로 손실 `-ln(p)`을 계산합니다.
+  - 예를 들어 정답이 `7`일 때, 숫자 `7`에 준 확률이 **0.10이면 손실은 2.3026**, **0.80이면 0.2231**입니다.
+  - 점수 10개가 모두 같으면 각 숫자의 확률은 `1/10`이므로 손실은 `ln(10) ≈ 2.30`입니다.
 
-높은 정확도나 여러 설정 실험은 완료 기준이 아닙니다.
+- **배치 손실**은 이미지별 손실의 평균입니다. `SoftmaxWithLoss.forward()`는 이 스칼라 값 하나를 반환합니다.
+
+### ⬅️ 3. 역전파
+
+> `model.backward(criterion.backward())             # Backward`
+
+```text
+SoftmaxWithLoss.backward()
+  -> dlogits = (확률 - 정답 one-hot) / B    (B, 10)
+  -> Affine 2 backward                     (B, 128)
+  -> ReLU backward                         (B, 128)
+  -> Affine 1 backward                     (B, 784)
+```
+
+- **역전파**는 손실이 출력 점수에 얼마나 민감한지부터 계산합니다. 그 기울기를 **앞쪽 층으로 전달하면서 연쇄 법칙으로 각 가중치와 편향에 대한 손실의 기울기를 구합니다**.
+
+- **출력 점수의 기울기**는 `SoftmaxWithLoss.backward()`에서 계산합니다. 
+	- 확률 배열을 복사하고 각 이미지의 정답 클래스 위치에서 1을 뺀 뒤, 배치 평균 손실에 맞춰 `B`로 나눕니다. 
+	- 예를 들어 정답이 `7`이고 그 확률이 0.80이면, 숫자 `7`의 로짓에 대한 기울기는 `-0.20 / B`입니다. 다른 로짓을 고정한 채 이 점수를 조금 올리면 손실이 줄어듭니다.
+
+- **Affine 층**은 순전파 때 저장한 입력 `x`와 뒤쪽에서 받은 기울기 `dout`으로 다음 값을 계산합니다.
+	- `dW = x.T @ dout`는 배치 전체의 기여를 합쳐 가중치별 기울기를 구합니다.
+	- 모든 이미지가 같은 편향을 공유하므로 `db = np.sum(dout, axis=0)`으로 각 이미지의 기울기 기여분을 배치 축에서 합산합니다.
+	- `dx = dout @ W.T`는 이 층의 입력에 대한 기울기를 구합니다. 두 번째 Affine 층의 `dx`는 ReLU로 전달합니다.
+
+- **ReLU 층**은 순전파에서 **입력이 0 이하였던 위치의 기울기를 0, 양수였던 위치는 받은 기울기를 그대로 전달합니다**.
+
+### 🐦‍🔥 4. 가중치 갱신
+
+> `optimizer.update(model.params, model.grads)      # Update`
+
+```
+SGD.update()
+	-> (parameter - learning_rate * grads) 수식으로 가중치와 편향 업데이트
+```
+- **역전파가 기울기를 계산하면, SGD가 그 기울기로 가중치와 편향을 바꿉니다.**
+	- `model.backward()`가 모은 `model.grads`를 받아 `params[key] -= self.lr * grads[key]`로 파라미터를 갱신합니다. 
+	- `self.lr`은 기울기의 반대 방향으로 얼마나 이동할지 정하는 학습률입니다.
+
+- `train()`은 매 epoch에 학습 데이터를 섞고, 미니배치마다 순전파부터 가중치 갱신까지 반복합니다.
+
+## 📜 학습 결과
+![MNIST 학습 손실 곡선. 첫 epoch의 0.4561에서 마지막 epoch의 0.0903까지 감소합니다.](docs/mnist-training-loss.png)
+- **실험 설정** 
+	- 학습 이미지 개수:  60,000장
+	- 테스트 이미지 개수:  10,000장
+	- 은닉층 뉴런 개수: 128개
+	- SGD 학습률: 0.1
+	- 배치 크기: 128
+	- 학습 데이터 전체 순회 횟수: 10 epoch
+	- 시드 값: 0
+
+- **테스트 정확도**
+	- 동일한 테스트 이미지 10,000장에서 학습 전 **9.87%**, 학습 후 **97.05%** 를 기록했습니다. 첫 10장만 따로 비교하면 정답 수는 **1장 → 9장**으로 늘었습니다.
+
+- **학습 손실** 
+	- 각 epoch의 배치별 손실을 평균한 값은 첫 epoch의 **0.4561**에서 마지막 epoch의 **0.0903**으로 감소했습니다. 
+	- 기록된 학습 시간은 약 **9.8초**입니다.
+
+- **검증**
+	- 역전파 결과를 수치 미분과 비교하는 **gradient check를 통과했습니다.**
+	- 레이어, SGD, 인공 데이터 학습을 포함한 테스트 **36개**가 통과했습니다.
+## 😮‍💨 구현 범위
+
+| Day | 구현 대상                      | 파일                   | 핵심 개념                                  |
+| --- | -------------------------- | -------------------- | -------------------------------------- |
+| 1   | `Affine.forward`           | `src/layers.py`      | 행렬 곱과 bias broadcasting                |
+| 1   | `ReLU.forward`             | `src/activations.py` | 비선형성, backward용 mask 저장                |
+| 1   | `SoftmaxWithLoss.forward`  | `src/losses.py`      | logits, 안정적 softmax, 평균 CE loss        |
+| 2   | `SoftmaxWithLoss.backward` | `src/losses.py`      | `(probability - one-hot) / batch_size` |
+| 2   | `ReLU.backward`            | `src/activations.py` | mask를 이용한 gradient 차단                  |
+| 2   | `Affine.backward`          | `src/layers.py`      | `dW`, `db`, `dx`와 chain rule           |
+| 3   | `SGD.update`               | `src/optimizers.py`  | gradient 반대 방향의 제자리 갱신                 |
+| 3   | `train()`의 네 단계 연결         | `src/training.py`    | Forward, Loss, Backward, Update        |
