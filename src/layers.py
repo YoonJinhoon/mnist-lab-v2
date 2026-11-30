@@ -76,8 +76,6 @@ class Affine:
 
         return dx
 
-        raise NotImplementedError("Affine.backward를 구현하세요.")
-
 
 class BatchNorm:
     """
@@ -110,8 +108,12 @@ class BatchNorm:
             self.xc = x - mu
             self.std = np.sqrt(var + self.eps)
             self.xn = self.xc / self.std
-            self.running_mean = self.momentum * self.running_mean + (1 - self.momentum) * mu
-            self.running_var = self.momentum * self.running_var + (1 - self.momentum) * var
+            self.running_mean = (
+                self.momentum * self.running_mean + (1 - self.momentum) * mu
+            )
+            self.running_var = (
+                self.momentum * self.running_var + (1 - self.momentum) * var
+            )
         else:
             self.xn = (x - self.running_mean) / np.sqrt(self.running_var + self.eps)
 

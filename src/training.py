@@ -32,12 +32,21 @@ def iterate_minibatches(x, y, batch_size, shuffle=True, rng=None):
 
     indices = rng.permutation(len(x)) if shuffle else np.arange(len(x))
     for start in range(0, len(x), batch_size):
-        batch_idx = indices[start:start + batch_size]
+        batch_idx = indices[start : start + batch_size]
         yield x[batch_idx], y[batch_idx]
 
 
-def train(model, criterion, optimizer, x_train, y_train,
-          epochs=10, batch_size=128, seed=0, verbose=True):
+def train(
+    model,
+    criterion,
+    optimizer,
+    x_train,
+    y_train,
+    epochs=10,
+    batch_size=128,
+    seed=0,
+    verbose=True,
+):
     """
     미니배치 학습 루프.
 
@@ -64,7 +73,9 @@ def train(model, criterion, optimizer, x_train, y_train,
     for epoch in range(epochs):
         batch_losses = []
 
-        for x_batch, y_batch in iterate_minibatches(x_train, y_train, batch_size, rng=rng):
+        for x_batch, y_batch in iterate_minibatches(
+            x_train, y_train, batch_size, rng=rng
+        ):
             # TODO 1 (Forward): model에 x_batch를 학습 모드로 통과시켜 logits를 얻으세요.
             #                   힌트: model.forward(..., train=True)
             logits = model.forward(x_batch, train=True)
@@ -86,13 +97,25 @@ def train(model, criterion, optimizer, x_train, y_train,
 
         if verbose:
             elapsed = time.time() - start_time
-            print(f"epoch {epoch + 1:3d}/{epochs}  loss {epoch_loss:.4f}  ({elapsed:.1f}s)")
+            print(
+                f"epoch {epoch + 1:3d}/{epochs}  loss {epoch_loss:.4f}  ({elapsed:.1f}s)"
+            )
 
     return loss_history
 
 
-def gradient_check(model, criterion, x, y, num_checks=8, eps=1e-5, tol=1e-6,
-                   atol=1e-8, seed=0, verbose=True):
+def gradient_check(
+    model,
+    criterion,
+    x,
+    y,
+    num_checks=8,
+    eps=1e-5,
+    tol=1e-6,
+    atol=1e-8,
+    seed=0,
+    verbose=True,
+):
     """
     (제공 코드) 학생이 구현한 backward가 수학적으로 맞는지 검사합니다.
 
@@ -154,13 +177,17 @@ def gradient_check(model, criterion, x, y, num_checks=8, eps=1e-5, tol=1e-6,
             max_rel_error = max(max_rel_error, rel_error)
 
             if verbose and rel_error > tol:
-                print(f"  [{key}]{index} 수치={numeric:+.8f} 해석적={analytic_value:+.8f} "
-                      f"상대오차={rel_error:.2e}")
+                print(
+                    f"  [{key}]{index} 수치={numeric:+.8f} 해석적={analytic_value:+.8f} "
+                    f"상대오차={rel_error:.2e}"
+                )
 
     ok = max_rel_error <= tol
     if verbose:
         status = "통과" if ok else "실패"
-        print(f"gradient check {status}: 최대 상대 오차 {max_rel_error:.2e} (허용 {tol:.0e})")
+        print(
+            f"gradient check {status}: 최대 상대 오차 {max_rel_error:.2e} (허용 {tol:.0e})"
+        )
 
     return ok, max_rel_error
 

@@ -70,7 +70,9 @@ def run_tests(targets):
     if len(failures) > 8:
         print(f"  ... 외 {len(failures) - 8}개")
     if not lines:
-        print("  => pytest를 실행하지 못했습니다. pip install -r requirements.txt를 확인하세요.")
+        print(
+            "  => pytest를 실행하지 못했습니다. pip install -r requirements.txt를 확인하세요."
+        )
         if result.stderr.strip():
             print("  " + result.stderr.strip().splitlines()[-1])
         return False

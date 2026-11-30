@@ -31,8 +31,16 @@ class TwoLayerNet:
         layers: forward 순서대로 담긴 레이어 리스트.
     """
 
-    def __init__(self, input_size=784, hidden_size=128, output_size=10,
-                 use_batchnorm=False, use_dropout=False, dropout_ratio=0.2, seed=0):
+    def __init__(
+        self,
+        input_size=784,
+        hidden_size=128,
+        output_size=10,
+        use_batchnorm=False,
+        use_dropout=False,
+        dropout_ratio=0.2,
+        seed=0,
+    ):
         """
         Args:
             hidden_size: 은닉층 뉴런 수. 필수 과제에서는 기본값 128을 사용합니다.
@@ -47,9 +55,11 @@ class TwoLayerNet:
         # He 초기화: ReLU를 쓰는 신경망에서 널리 쓰이는 초기화 방식입니다.
         # 표준정규분포에 sqrt(2 / 입력차원)을 곱해 층을 지날 때 값의 크기가 유지되도록 합니다.
         self.params = {
-            "W1": rng.standard_normal((input_size, hidden_size)) * np.sqrt(2.0 / input_size),
+            "W1": rng.standard_normal((input_size, hidden_size))
+            * np.sqrt(2.0 / input_size),
             "b1": np.zeros(hidden_size),
-            "W2": rng.standard_normal((hidden_size, output_size)) * np.sqrt(2.0 / hidden_size),
+            "W2": rng.standard_normal((hidden_size, output_size))
+            * np.sqrt(2.0 / hidden_size),
             "b2": np.zeros(output_size),
         }
         if use_batchnorm:
@@ -72,7 +82,9 @@ class TwoLayerNet:
         self.layers.append(ReLU())
 
         if use_dropout:
-            self.dropout1 = Dropout(drop_ratio=dropout_ratio, rng=np.random.default_rng(seed))
+            self.dropout1 = Dropout(
+                drop_ratio=dropout_ratio, rng=np.random.default_rng(seed)
+            )
             self.layers.append(self.dropout1)
 
         self.layers.append(self.affine2)
