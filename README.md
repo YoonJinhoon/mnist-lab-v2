@@ -139,3 +139,25 @@ SGD.update()
 | 2   | `Affine.backward`          | `src/layers.py`      | `dW`, `db`, `dx`와 chain rule           |
 | 3   | `SGD.update`               | `src/optimizers.py`  | gradient 반대 방향의 제자리 갱신                 |
 | 3   | `train()`의 네 단계 연결         | `src/training.py`    | Forward, Loss, Backward, Update        |
+
+## ▶️ 실행 방법
+
+### 로컬 (Windows/macOS)
+
+Conda가 설치되어 있다면 Windows에서는 Anaconda Prompt 또는 `conda`를 사용할 수 있는 PowerShell을, macOS에서는 터미널을 엽니다. 저장소를 클론한 뒤 프로젝트 루트에서 아래 명령을 실행합니다.
+
+```bash
+conda create -n mnist-nn python=3.12 -y
+conda activate mnist-nn
+python -m pip install -r requirements.txt
+python download_mnist.py
+python -m pytest tests/ -v
+```
+
+- Jupyter 또는 VS Code에서 `mnist_lab.ipynb`를 열고 Python 3.12의 `mnist-nn` 환경을 커널로 선택합니다. 구성된 Jupyter 환경이 없다면 `python -m pip install jupyterlab`을 실행하고 `python -m jupyterlab`으로 시작할 수 있습니다.
+- 자료 로딩, gradient check, 인공 데이터 학습, MNIST baseline을 확인하려면 노트북의 셀을 위에서부터 실행합니다. GPU는 필요하지 않습니다.
+
+### Colab
+
+- 실행하려는 브랜치의 `mnist_lab.ipynb`를 Colab에서 열고 첫 설정 셀부터 실행합니다.
+- 팀 저장소 URL과 실행할 브랜치 이름을 입력합니다. 브랜치 이름을 비워 두면 저장소 기본 브랜치를 사용합니다. 공개 저장소는 토큰 입력을 건너뜁니다.
