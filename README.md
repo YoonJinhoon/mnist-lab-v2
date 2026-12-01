@@ -1,5 +1,15 @@
 # 과제 - 신경망을 이용한 손글씨 숫자 인식 
 
+## 결과 요약
+
+- 팀: 302호 11팀 (양웅진, 윤진훈) — 이 브랜치는 윤진훈 구현
+- 구현: Affine, ReLU, SoftmaxWithLoss의 forward/backward, `SGD.update`, `train()`의 Forward → Loss → Backward → Update 연결
+- 검증: `python tools/selfcheck.py --all` 36 passed, gradient check 통과 (허용 상대 오차 1e-6)
+- MNIST baseline (784-128-10, SGD lr 0.1, batch 128, 10 epochs): loss 0.4561 → 0.0903, 시험 정확도 97.05%, 24.6초 (CPU)
+- 자세한 내용: [REPORT.md](REPORT.md), [LEARNING_LOG.md](LEARNING_LOG.md)
+
+---
+
 딥러닝 프레임워크 없이 NumPy로 2층 신경망의 핵심 계산을 직접 구현하는 교육용 과제입니다.
 
 목표는 MNIST 정확도 경쟁이 아닙니다. 다음 흐름을 코드, 수식, 배열 shape으로 설명하고 핵심 forward/backward 계산을 직접 작성하는 것이 목표입니다.
